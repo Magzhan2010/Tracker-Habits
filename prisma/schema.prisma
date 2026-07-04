@@ -1,0 +1,83 @@
+// Habit Tracker — schema based on James Clear's "Atomic Habits"
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String?
+  passwordHash String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  habits       Habit[]
+  reflections  Reflection[]
+}
+
+// Тип привычки:
+//  - BUILD  — формирую полезную (читать 20 страниц, 2 часа Python...)
+//  - QUIT   — избавляюсь от вредной (отказ от порнографии, соцсетей...)
+model Habit {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  type        String   @default("BUILD") // BUILD | QUIT
+  // Идентичность по Джеймсу Клиру: "Я — человек, который..."
+  identity    String?
+  // Количественная цель на день (например 20 страниц, 120 минут).
+  // null = привычка типа "чек-лист" (выполнил / не выполнил)
+  dailyGoal   Int?
+  unit        String?  // "страниц", "минут", "мл воды" и т.д.
+  // Двухминутное правило — лёгкая стартовая версия привычки
+  twoMinute   String?
+  // Цвет акцента карточки (Tailwind-ключ: emerald, rose, amber, sky, violet...)
+  color       String   @default("emerald")
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkIns    CheckIn[]
+}
+
+// Отметка за конкретный день. Уникальный ключ (habitId, date).
+// date — строка YYYY-MM-DD (локальная дата, без timezone-головной боли).
+model CheckIn {
+  id          String   @id @default(cuid())
+  habitId     String
+  date        String   // YYYY-MM-DD
+  value       Int      @default(0)  // сколько сделал (для количественных)
+  completed   Boolean  @default(false)
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  habit       Habit    @relation(onDelete: Cascade, fields: [habitId], references: [id])
+
+  @@unique([habitId, date])
+  @@index([date])
+}
+
+// Ежедневная рефлексия (вечерний разбор по Джеймсу Клиру)
+model Reflection {
+  id          String   @id @default(cuid())
+  userId      String
+  date        String   // YYYY-MM-DD
+  // Что пошло хорошо / что можно улучшить / что было полезно
+  wins        String?
+  improve     String?
+  learnings   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
