@@ -264,12 +264,9 @@ function StatCard({
           {icon}
           <span>{label}</span>
         </div>
-        <p className="text-3xl font-bold tracking-tight">
-          {loading ? <Skeleton className="h-9 w-16" /> : value}
-        </p>
-        {sub ? (
-          <p className="text-xs text-muted-foreground mt-1">{sub}</p>
-        ) : null}
+        <div className="text-3xl font-bold tracking-tight">
+          {loading ? <Skeleton className="h-9 w-16 inline-block" /> : value}
+        </div>
       </CardContent>
     </Card>
   );
